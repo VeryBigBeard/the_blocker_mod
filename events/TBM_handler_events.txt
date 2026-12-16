@@ -121,9 +121,6 @@ event = {
 						add_district_and_planet_size_if_needed_effect = {
 							district = district_generator
 						}
-						add_district_and_planet_size_if_needed_effect = {
-							district = district_industrial
-						}
 					}
 					reroll_deposits = yes
 				}
@@ -2337,11 +2334,17 @@ country_event = {
 	picture = GFX_evt_habitat
 	show_sound = pc_habitat
 
+	trigger = {
+		from = {
+			is_megastructure_type = habitat
+		}
+	}
+
 	immediate = {
 		
 		fromfrom = {
 			random_system_planet = {
-				limit = { is_planet_class = pc_habitat  NOT = { has_planet_flag = has_habitat_features } }
+				limit = { is_planet_class = pc_habitat  NOT = { has_planet_flag = has_habitat_features } }	# Only spawn new features on planet that doesn't have them.
 				hidden_effect = {
 					generate_general_habitat = yes
 					set_planet_flag = has_habitat_features		# This prevents the above check from firing on an already-constructed hab if the user uses a mod that allows for multiple in the system.

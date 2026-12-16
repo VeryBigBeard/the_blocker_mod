@@ -76,6 +76,29 @@ on_colony_5_yearly_pulse = {
 		tbm.18 	# Landslide
 		tbm.301 # Fossil Fuel Discovery
 		tbm_hw.101 	# Post-Apoc: Environmental Remediation
+
+		### Urban Generators
+		tbm_handler.401	# Black Market
+		tbm_handler.403	# Spire District
+		tbm_handler.405	# Slime Ocean
+		tbm_handler.407 # Terrace
+		tbm_handler.409 # Urban Wilderness
+		tbm_handler.411 # Mag-Lev Network
+		tbm_handler.413 # Alley Generator
+		tbm_handler.415 # Bazaar
+		tbm_handler.417 # Warehouse Generator
+		tbm_handler.419 # Port Complex
+		tbm_handler.421 # Reservoir
+		tbm_handler.423	# Parlor
+		tbm_handler.425 # Xeno Quarter
+		tbm_handler.427 # Casino Generator
+		tbm_handler. 429 # Theater District
+		tbm_handler.431 # Residential Tower
+		tbm_handler.433 # Mega-City
+		tbm_handler.435 # Financial Sector
+		tbm_handler.437 # Substation
+		tbm_handler.439	# Boulevard
+
 	}
 }
 
