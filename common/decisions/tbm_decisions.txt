@@ -75,9 +75,9 @@ decision_construct_megaliths = {
 						value < 1
 					}
 					owner = {
-						resource_income_compare = {
+						resource_income_to_expenditure_balance_ratio = {
 							resource = minerals
-							value < 20
+							value = 1.1
 						}
 					}
 				}
@@ -132,9 +132,9 @@ decision_open_fusion_reactor = {
 						value < 1
 					}
 					owner = {
-						resource_income_compare = {
+						resource_income_to_expenditure_balance_ratio = {
 							resource = energy
-							value < 20
+							value = 1.1
 						}
 					}
 				}
@@ -186,9 +186,9 @@ decision_open_cold_fusion_pit = {
 					}
 					owner = {
 						owner = {
-							resource_income_compare = {
+							resource_income_to_expenditure_balance_ratio = {
 								resource = energy
-								value < 20
+								value = 1.1
 							}
 						}
 					}
@@ -330,7 +330,7 @@ decision_selectively_defoliate = {
 		hidden_effect = {
 			random_deposit = {
 				limit = {
-					tree_feature = yes
+					is_tree_feature = yes
 				}
 				remove_deposit = yes
 			}
@@ -351,7 +351,7 @@ decision_selectively_defoliate = {
 				modifier = {
 					factor = 0.5
 					any_deposit = {
-						tree_feature = yes
+						is_tree_feature = yes
 					}
 				}
 
@@ -671,3 +671,134 @@ decision_subterranean_expansion = {
 	}
 }
 
+decision_resurface_ecumenopolis = {
+	owned_planets_only = yes
+	icon = decision_arcology_project
+
+	enactment_time = 3600
+	resources = {
+		category = decisions
+		cost = {
+			alloys = 10000
+		}
+	}
+
+	potential = {
+		NOT = { has_planet_flag = arcology_project_construction }
+		is_planet_class = pc_city
+		NOR = {
+			has_modifier = resort_colony
+			has_modifier = penal_colony
+			has_modifier = slave_colony
+			has_modifier = pm_wenkwort_custodian
+		}
+		exists = owner
+		owner = { has_ascension_perk = ap_arcology_project }
+		NOT = { has_designation = col_nanotech_world }
+	}
+
+	on_queued = {
+		set_planet_flag = arcology_project_construction
+	}
+
+	on_unqueued = {
+		remove_planet_flag = arcology_project_construction
+	}
+
+	effect = {
+		remove_planet_flag = arcology_project_construction
+		custom_tooltip = tbm_resurface_ecu_tooltip
+
+		root = {
+			planet_event = {
+				id = tbm_handler.220
+			}
+		}
+	}
+}
+
+### Lease Habitat to Corporation
+decision_lease_habitat = {
+	owned_planets_only = yes
+	icon = decision_flood_habitat
+
+	potential = {
+		exists = owner
+		owner = {
+			NOR = {
+				is_fallen_empire = no
+				is_corporeal_authority = yes
+			}
+		}
+		NOT = { has_planet_flag = leased_habitat }
+	}
+
+	allow = {
+		owner = { is_at_war = no }
+	}
+
+	effect = {
+		set_planet_flag = leased_habitat
+		add_modifier = {
+			modifier = corporate_leased_habitat
+		}
+	}
+}
+
+### Buy Back Habitatg from Corporatiom
+decision_buy_habitat = {
+	owned_planets_only = yes
+	icon = decision_flood_habitat
+
+	resources = {
+		cost = {
+			trade = 2000
+		}
+	}
+
+	potential = {
+		exists = owner
+		owner = {
+			NOR = {
+				is_fallen_empire = no
+				is_corporeal_authority = yes
+			}
+		}
+		has_planet_flag = leased_habitat
+	}
+
+	allow = {
+		owner = { is_at_war = no }
+	}
+
+	effect = {
+		remove_planet_flag = leased_habitat
+		remove_modifier = corporate_leased_habitat
+	}
+}
+
+decision_add_docks = {
+	owned_planets_only = yes
+	icon = decision_flood_habitat
+
+	potential = {
+		exists = owner
+		owner = {
+			NOR = {
+				is_fallen_empire = no
+				is_corporeal_authority = yes
+			}
+		}
+		has_planet_flag = leased_habitat
+	}
+
+	allow = {
+		NOT = { has_planet_flag = dock_expansion_cooldown }
+	}
+
+	effect = {
+		planet_event = {
+			id = tbm_handler.501
+		}
+	}
+}

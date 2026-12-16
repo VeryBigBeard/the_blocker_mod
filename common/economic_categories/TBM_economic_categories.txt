@@ -24,7 +24,7 @@ planet_colonist = {
 		upkeep
 	}
 	
-	modifier_category = pop_job
+	modifier_category = planet
 }
 
 
@@ -47,6 +47,9 @@ planet_scrap_miners = {
 planet_poachers = {
 	parent = planet_jobs_productive
 	use_for_ai_budget = yes
+}
+
+planet_destitutes = {
 }
 
 

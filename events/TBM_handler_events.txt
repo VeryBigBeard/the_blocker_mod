@@ -121,9 +121,6 @@ event = {
 						add_district_and_planet_size_if_needed_effect = {
 							district = district_generator
 						}
-						add_district_and_planet_size_if_needed_effect = {
-							district = district_industrial
-						}
 					}
 					reroll_deposits = yes
 				}
@@ -283,7 +280,7 @@ event = {
 			if = {
 				limit = { has_country_flag = is_advanced_start_AI }
 				capital_scope = {
-					planet_event = {
+					colony_event = {
 						id = game_start.22	# Re-do the advanced building spawn
 					}
 				}
@@ -322,6 +319,7 @@ planet_event = {
 		owner = { is_country_type = default }
 		
 		years_passed > 5
+		colony_age_years > 20
 		
 		num_districts = {
 			type = district_city
@@ -335,7 +333,7 @@ planet_event = {
 		# Got to have one each of sprawl and poor conditions
 		OR = {
 			free_amenities < 500
-			num_unemployed > 400
+			free_housing < 500
 		}
 		OR = {
 			free_district_slots < 1
@@ -590,9 +588,7 @@ planet_event = {
 			5 = {
 				modifier = {
 					factor = 2
-					count_owned_pop_amount = {
-						count > 800 # Should result in a few more settlements at that tight spot right before you get Planetary Admin.
-					}
+					pop_amount > 800	# Should result in a few more settlements at that tight spot right before you get Planetary Admin.
 				}
 
 				modifier = {
@@ -614,9 +610,7 @@ planet_event = {
 
 				modifier = {
 					mult = 0.5
-					count_owned_pop_amount = {
-						count > 1800
-					}
+					pop_amount > 1800
 				}
 
 				modifier = {
@@ -734,17 +728,13 @@ planet_event = {
 				}
 				modifier = {
 					factor = 0.5
-					count_owned_pop_amount = {
-						count > 2000
-					}
+					pop_amount > 2000
 				}
 				modifier = {
 					factor = 0
 					OR = {
 						has_building = building_major_capital
-						count_owned_pop_amount = {
-							count > 4000
-						}
+						pop_amount > 400
 					}
 				}
 
@@ -895,10 +885,17 @@ planet_event = {
 		# If we're just maintaining land but not actually growing on it, give some amnesty; this also helps alleviate situations where Anglers are getting Dustbowls
 		num_assigned_jobs = {
 			job = farmer
-			value > 4
+			value > 400
 		}
 
 		NOT = { has_planet_flag = soil_remediation }
+
+		NOT = {
+			check_variable = {
+				which = dustbowl_counter
+				value > 5
+			}
+		}
 	}
 
 	immediate = {	
@@ -951,6 +948,10 @@ planet_event = {
 		}
 
 		add_deposit = d_dustbowl
+
+		change_variable = {
+			which = dustbowl_counter
+		}
 		
 		create_message = {
 			type = "DUSTBOWL_GENERATOR"
@@ -1687,6 +1688,749 @@ planet_event = {
 	}
 }
 
+### 220. Ecumenopolis Handler
+planet_event = {
+	id = tbm_handler.220
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		
+		# Store some values based on current planet for use later
+		if = {
+			limit = {
+				OR = {
+					has_any_factory_zone = yes
+					has_any_foundry_zone = yes
+					has_any_industrial_zone = yes
+				}
+			}
+			set_planet_flag = ecu_zones_industrial
+		}
+		if = {
+			limit = {
+				has_any_foundry_zone = yes
+			}
+			set_planet_flag = ecu_zones_foundry
+		}
+		if = {
+			limit = {
+				has_any_factory_zone = yes
+			}
+			set_planet_flag = ecu_zones_factory
+		}
+		if = {
+			limit = {
+				OR = {
+					has_any_unity_zone = yes
+					has_any_research_zone = yes
+				}
+			}
+			set_planet_flag = ecu_zones_technical
+		}
+		if = {
+			limit = {
+				planet_resource_compare = {
+					resource = trade
+					value > 800
+				}
+			}
+			set_planet_flag = ecu_values_trade
+		}
+		if = {
+			limit = {
+				num_districts = {
+					type = district_mining
+					value > 6
+				}
+			}
+			set_planet_flag = ecu_districts_mining
+		}
+		if = {
+			limit = {
+				num_districts = {
+					type = district_generator
+					value > 6
+				}
+			}
+			set_planet_flag = ecu_districts_energy
+		}
+		if = {
+			limit = {
+				num_assigned_jobs = {
+					job = bureaucrat
+					value > 800
+				}
+			}
+			set_planet_flag = ecu_jobs_bureaucracy
+		}
+		if = {
+			limit = {
+				free_amenities < 0
+			}
+			set_planet_flag = ecu_amenities_crunch
+		}
+		if = {
+			limit = {
+				free_housing < 100
+			}
+			set_planet_flag = ecu_housing_crunch
+		}
+		if = {
+			limit = {
+				planet_crime > 20
+			}
+			set_planet_flag = ecu_criminal_presence
+		}
+		
+		
+		# Wipe non-ecu features - necessary both as a fail-safe and also because a generator script might add something during the project construction
+		every_deposit = {
+			limit = {
+				blocks_ecumenopolis = yes
+			}
+			remove_deposit = yes
+		}
+
+		# Feature Conversion
+		if = {
+			limit = {
+				any_deposit = {
+					OR = {
+						is_deposit_type = d_tbm_slums
+						is_deposit_type = d_decrepit_dwellings
+					}
+				}
+			}
+			set_planet_flag = ecu_slum
+			every_deposit = {
+				limit = {
+					OR = {
+						is_deposit_type = d_tbm_slums
+						is_deposit_type = d_decrepit_dwellings
+					}
+				}
+				change_variable = {
+					which = ecu_slums
+					value = 1
+				}
+			}
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_black_market }
+			}
+			set_planet_flag = ecu_black_market
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_gas_vents }
+			}
+			set_planet_flag = ecu_gas
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_subterranean_gas_lake }
+			}
+			set_planet_flag = ecu_gas
+		}
+		if = {
+			limit = {
+				any_deposit = {
+					OR = {
+						is_deposit_type = d_urban_aeroponics
+						is_deposit_type = d_homeworld_urban_aeroponics
+						is_deposit_type = d_homeworld_gestalt_urban_aeroponics
+					}
+				}
+			}
+			set_planet_flag = ecu_aeroponics
+		}
+		if = {
+			limit = {
+				any_deposit = { is_reactor_feature = yes }
+			}
+			set_planet_flag = ecu_reactor
+			change_variable = {
+				which = ecu_reactors
+			}
+		}
+		if = {
+			limit = {
+				any_deposit = {	is_deposit_type = d_urban_power_plant }
+			}
+			set_planet_flag = ecu_reactor
+			change_variable = {
+				which = ecu_reactors
+			}
+		}
+		if = {
+			limit = {
+				any_deposit = {
+					OR = {
+						is_deposit_type = d_tbm_industrial_wasteland
+						is_deposit_type = d_failing_infrastructure
+						is_deposit_type = d_failing_infrastructure_earth
+					}	
+				}
+			}
+			set_planet_flag = ecu_industrial
+			change_variable = {
+				which = ecu_waste
+			}
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_cesspool }
+			}
+			set_planet_flag = ecu_waste
+			change_variable = {
+				which = ecu_waste
+			}
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_acidic_residue }
+			}
+			set_planet_flag = ecu_waste
+			change_variable = {
+				which = ecu_waste
+			}
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_mesopotamian_urban_corridor }
+			}
+			set_planet_flag = ecu_mesopotamian
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_boswash_metropolitan_axis }
+			}
+			set_planet_flag = ecu_boswash
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_pearl_river_agglomerate }
+			}
+			set_planet_flag = ecu_pearl_river
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_mauritanian_security_zone }
+			}
+			set_planet_flag = ecu_mauritanian
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_scrap_bazaar }
+			}
+			set_planet_flag = ecu_scrap_bazaar
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_allocation_clinic }
+			}
+			set_planet_flag = ecu_allocation
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_memorial_apocalypse }
+			}
+			set_planet_flag = ecu_memorial
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_abyssal_manufactorium }
+			}
+			set_planet_flag = ecu_manufactorium
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_hegemons_of_industry }
+			}
+			set_planet_flag = ecu_hegemons
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_purgatory_apocalypse }
+			}
+			set_planet_flag = ecu_purgatory
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_last_bastion }
+			}
+			set_planet_flag = ecu_bastion
+		}
+		if = {
+			limit = {
+				any_deposit = {
+					OR = {
+						is_deposit_type = d_tbm_crater
+						is_deposit_type = d_crater
+						is_deposit_type = d_rubble
+						is_deposit_type = d_ruined_arcology
+						is_deposit_type = d_ruined_district
+						is_deposit_type = d_ruined_building_blocker
+						is_deposit_type = d_tbm_impact_crater
+					}
+				}
+			}
+			set_planet_flag = ecu_debris			
+			every_deposit = {
+				limit = {
+					OR = {
+						is_deposit_type = d_tbm_crater
+						is_deposit_type = d_crater
+						is_deposit_type = d_rubble
+						is_deposit_type = d_ruined_arcology
+						is_deposit_type = d_ruined_district
+						is_deposit_type = d_ruined_building_blocker
+						is_deposit_type = d_tbm_impact_crater
+					}
+				}
+				change_variable = {
+					which = ecu_debris
+					value = 1
+				}
+			}
+		}
+		if = {
+			limit = {
+				any_deposit = {
+					OR = {
+						is_deposit_type = d_metal_boneyard
+						is_deposit_type = d_city_ruins
+						is_deposit_type = d_tomb_city
+					}
+				}
+			}
+			set_planet_flag = ecu_ruin
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_particle_storm }
+			}
+			set_planet_flag = ecu_particle
+		}
+		if = {
+			limit = {
+				any_deposit = { is_deposit_type = d_magma_lake }
+			}
+			set_planet_flag = ecu_magma
+		}
+		if = {
+			limit = {
+				any_deposit = {
+					OR = {
+						is_deposit_type = d_dustbowl
+						is_deposit_type = d_homeworld_dustbowl
+						is_deposit_type = d_dust_flats
+					}
+				}
+			}
+			set_planet_flag = ecu_dust
+		}
+
+		### Call repopulate and clean-up event with pulse delay
+		planet_event = {
+			id = tbm_handler.221
+		}
+	}
+}
+
+### 221. Ecu Repopulate and Cleanup
+planet_event = {
+	id = tbm_handler.221
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		# Repopulate Ecu Features and clear flags
+		if = {
+			limit = {
+				has_planet_flag = ecu_slums	
+			}
+			while = {
+				limit = {
+					check_variable = {
+						which = ecu_slums
+						value > 0
+					}
+				}
+				random_list = {
+					75 = {
+						add_deposit = d_tenement_arcologies
+					}
+					25 = {
+						add_deposit = d_dusttown
+						modifier = {
+							factor = 0
+							any_deposit = { is_deposit_type = d_dusttown }
+						}
+					}
+				}
+				subtract_variable = {
+					which = ecu_slums
+					value = 1
+				}
+			}
+			remove_planet_flag = ecu_slums
+			clear_variable = ecu_slums
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_black_market
+			}
+			add_deposit = d_black_light_district
+			remove_planet_flag = ecu_black_market
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_gas
+			}
+			add_deposit = d_gas_wells
+			remove_planet_flag = ecu_gas
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_aeroponics
+			}
+			add_deposit = d_greenhouse_arcologies
+			remove_planet_flag = ecu_aeroponics
+		}
+		if = {
+			limit = { has_planet_flag = ecu_reactor }
+			random_list = {
+				75 = {
+					add_deposit = d_reactor_chasm
+				}
+				25 = {
+					add_deposit = d_reactor_chasm
+				}
+			}
+			remove_planet_flag = ecu_reactor
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_industrial
+			}
+			random_list = {
+				75 = {
+					add_deposit = d_industrial_expanse
+				}
+				5 = {
+					add_deposit = d_mass_furnaces
+				}
+				15 = {
+					add_deposit = d_suborbital_liftyard
+				}
+			}
+			remove_planet_flag = ecu_industrial
+		}
+		if = {
+			limit = {
+				OR = {
+					has_planet_flag = ecu_waste
+					check_variable = {
+						which = ecu_waste
+						value > 0
+					}
+				}
+			}
+			while = {
+				limit = {
+					check_variable = {
+						which = ecu_waste
+						value > 0
+					}
+				}
+				add_deposit = d_waste_lakes
+			}
+			remove_planet_flag = ecu_waste
+			clear_variable = ecu_waste
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_particle
+			}
+			add_deposit = d_particle_storm
+			remove_planet_flag = ecu_particle
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_debris
+			}
+			while = {
+				limit = {
+					check_variable = {
+						which = ecu_debris
+						value > 0
+					}
+				}
+				random_list = {
+					85 = {
+						add_deposit = d_urban_debris
+					}
+					15 = {
+						add_deposit = d_cracked_plate
+						modifier = {
+							factor = 0
+							has_deposit = d_cracked_plate
+						}
+					}
+				}
+				subtract_variable = {
+					which = ecu_debris
+					value = 1
+				}
+			}
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_ruins	
+			}
+			while = {
+				limit = {
+					check_variable = {
+						which = ecu_debris
+						value > 0
+					}
+				}
+				random_list = {
+					85 = {
+						add_deposit = d_urban_debris
+					}
+					15 = {
+						add_deposit = d_cracked_plate
+						modifier = {
+							factor = 0
+							has_deposit = d_cracked_plate
+						}
+					}
+				}
+				subtract_variable = {
+					which = ecu_debris
+					value = 1
+				}
+			}
+		}
+
+		# Earth Swaps
+		if = {
+			limit = {
+				has_planet_flag = ecu_mesopotamian
+			}
+			add_deposit = d_mesopotamian_urban_archway
+			remove_planet_flag = ecu_mesopotamian
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_boswash
+			}
+			add_deposit = d_boswash_trade_zone
+			remove_planet_flag = ecu_boswash
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_pearl_river
+			}
+			add_deposit = d_pearl_river_lattice
+			remove_planet_flag = ecu_pearl_river
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_mauritanian
+			}
+			add_deposit = d_mauritanian_memorial
+			remove_planet_flag = ecu_mauritanian
+		}
+
+		# Post-Apoc Features - these are restored if present so you don't lose them
+		if = {
+			limit = {
+				has_planet_flag = ecu_scrap_bazaar
+			}
+			add_deposit = d_fusion_bazaar
+			remove_planet_flag = ecu_scrap_bazaar
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_allocation
+			}
+			add_deposit = d_allocation_clinic
+			remove_planet_flag = ecu_allocation
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_memorial
+			}
+			add_deposit = d_memorial_apocalypse
+			remove_planet_flag = ecu_memorial
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_manufactorium
+			}
+			add_deposit = d_abyssal_manufactorium
+			remove_planet_flag = ecu_mesopotamian
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_hegemons
+			}
+			add_deposit = d_hegemons_of_industry
+			remove_planet_flag = ecu_hegemons
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_purgatory
+			}
+			add_deposit = d_purgatory_apocalypse
+			remove_planet_flag = ecu_hegemons
+		}
+		if = {
+			limit = {
+				has_planet_flag = ecu_bastion
+			}
+			add_deposit = d_last_bastion
+			remove_planet_flag = ecu_bastion
+		}
+
+
+		### Randomize Ecu Features
+		tbm_ecumenopolis_feature_generation = yes
+
+		remove_planet_flag = ecu_zones_industrial
+		remove_planet_flag = ecu_zones_factory
+		remove_planet_flag = ecu_zones_foundry
+		remove_planet_flag = ecu_zones_technical
+		remove_planet_flag = ecu_values_trade
+		remove_planet_flag = ecu_jobs_bureaucracy
+		remove_planet_flag = ecu_districts_energy
+		remove_planet_flag = ecu_districts_mining
+		remove_planet_flag = ecu_amenities_crunch
+		remove_planet_flag = ecu_housing_crunch
+		remove_planet_flag = ecu_criminal_presence
+
+		# Clean-up
+		clean_up_clearance_modifiers = yes
+	}
+}
+
+### 230. Habitat Feature Generation
+#	Player-facing to allow some control of specialization
+country_event = {
+	id = tbm_handler.230
+
+	is_triggered_only = yes
+	location = fromfrom
+	
+	title = tbm_handler.230_name
+	desc = tbm_handler.230_desc
+	picture = GFX_evt_habitat
+	show_sound = pc_habitat
+
+	trigger = {
+		from = {
+			is_megastructure_type = habitat
+		}
+	}
+
+	immediate = {
+		
+		fromfrom = {
+			random_system_planet = {
+				limit = { is_planet_class = pc_habitat  NOT = { has_planet_flag = has_habitat_features } }	# Only spawn new features on planet that doesn't have them.
+				hidden_effect = {
+					generate_general_habitat = yes
+					set_planet_flag = has_habitat_features		# This prevents the above check from firing on an already-constructed hab if the user uses a mod that allows for multiple in the system.
+
+					save_event_target_as = constructed_habitat
+				}
+			}
+			
+		}
+		
+		#log = "Called tbm_handler.230 to generate hab features."
+	}
+
+	# Emphasize Military Features
+	option = {
+		name = tbm_habitat_military_purposes
+		custom_tooltip = generate_military_hab_tooltip
+
+		event_target:constructed_habitat = {
+			set_planet_flag = habitat_military
+			hidden_effect = {
+				generate_military_habitat = yes
+			}
+		}
+	}
+
+	# Emphasize Trade and Industry
+	option = {
+		name = tbm_habitat_civilian_outpost
+		event_target:constructed_habitat = {
+			set_planet_flag = habitat_civilian
+			hidden_effect = {
+				generate_civilian_habitat = yes
+			}
+		}
+		custom_tooltip = generate_civilian_hab_tooltip
+	}
+
+	# Crates Agricultural Features
+	option = {
+		name = tbm_habitat_farm
+		custom_tooltip = geneerate_farming_hab_toioltip
+
+		event_target:constructed_habitat = {
+			set_planet_flag = habitat_farm
+			hidden_effect = {
+				generate_farming_habitat = yes
+			}
+		}
+	}
+
+	# Lease Station to Corporation
+	option = {
+		name = tbm_habitat_lease
+		custom_tooltip = generate_corporate_hab_tooltip
+
+		event_target:constructed_habitat = {
+			set_planet_flag = habitat_corporate
+			hidden_effect = {
+				generate_leased_habitat = yes
+			}
+		}
+	}
+
+	option = {
+		name = tbm_habitat_standard
+		custom_tooltip = generate_standard_hab_tooltip
+
+		# This does nothing and is the fallback option for players who don't want to specialize.
+
+		default_hide_option = yes
+	}
+}
+
+### 240. Habitat Administrative Secion added on_colonization_completr - this avoids having a lame duck feature in the colonization preview
+planet_event = {
+	id = tbm_handler.240
+
+	hide_window = yes
+	is_triggered_only = yes
+
+	immediate = {
+		add_deposit = d_administrative_section
+	}
+}
+
 
 ### 301. Wenkwort Handler
 #	on_colonization_started and on_blocker_cleared (which is in planet scope)
@@ -1726,9 +2470,7 @@ planet_event = {
 				}
 				
 				# Don't fire negative events until colony is up and running
-				count_owned_pop_amount = {
-					count >= 5
-				}
+				pop_amount > 500
 			}
 
 			change_variable = {
@@ -1792,5 +2534,1174 @@ planet_event = {
 				}
 			}
 		}
+	}
+}
+
+
+### Urban Feature Generators
+
+### 401. Black Market Handler
+planet_event = {
+	id = tbm_handler.401
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		OR = {
+			has_modifier = criminal_underworld
+			AND = {
+				planet_crime > 10
+				planet_resource_compare = {
+					resource = trade
+					value > 100
+				}
+			}
+		}
+	}
+
+	immediate = {
+		random_list = {
+			10 = {
+				
+				modifier = {
+					factor = 0
+					owner = {
+						NOT = { is_regular_empire = yes }
+					}
+				}
+				
+				planet_event = {
+					id = tbm_handler.402
+					days = 180
+					random = 180
+				}
+			}
+			90 = {}
+		}
+	}
+}
+
+### 402. Black Market Generator
+planet_event = {
+	id = tbm_handler.402
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = black_market_generator_message
+			days = 30
+			target = root
+		}
+
+		add_deposit = d_black_market
+	}
+}
+
+### 403. Spire District Handler
+planet_event = {
+	id = tbm_handler.403
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		has_major_upgraded_capital = yes
+		num_cities = { COUNT = 4 }
+		NOT = { has_deposit = d_spire_district }
+	}
+
+	immediate = {
+		random_list = {
+			1 = {
+				planet_event = {
+					id = tbm_handler.404
+					days = 180
+					random = 180
+				}
+			}
+			99 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.404
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = spire_district_generator_message
+			days = 30
+			target = root
+		}
+
+		add_deposit = d_spire_district
+	}
+}
+
+### 405. Slime Ocean handler
+planet_event = {
+	id = tbm_handler.405
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		has_industrial_zoning = yes
+		num_cities = { COUNT = 8 }
+		NOT = { has_deposit = d_slime_ocean } # You'd presumably just keep on dumpin'....
+	}
+
+	immediate = {
+		random_list = {
+			4 = {
+				planet_event = {
+					id = tbm_handler.406
+					days = 180
+					random = 180
+				}
+			}
+			96 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.406
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = slime_ocean_generator_message
+			days = 30
+			target = root
+		}
+
+		add_deposit = d_slime_ocean
+	}
+}
+
+### 407. Terrace Handler
+planet_event = {
+	id = tbm_handler.407
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		num_cities = { COUNT = 6 }
+	}
+
+	immediate = {
+		random_list = {
+			5 = {
+				modifier = {
+					factor = 2
+					owner = { has_technology = tech_housing_1 }
+				}
+				modifier = {
+					factor = 2
+					owner = { has_technology = tech_housing_2 }
+				}
+				modifier = {
+					factor = 0.01
+					count_deposits = {
+						type = d_terraces
+						count >= 4
+					}
+				}
+
+				planet_event = {
+					id = tbm_handler.408
+				}
+			}
+			95 = {}
+		}
+	}
+}
+
+### 408. Terrace Generator
+planet_event = {
+	id = tbm_handler.408
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = terrace_generator_message
+			days = 30
+			target = root
+		}
+
+		add_deposit = d_terraces
+	}
+}
+
+### 409. Urban Wilderness Handler
+planet_event = {
+	id = tbm_handler.409
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		num_cities = { COUNT = 8 }
+		has_industrial_zoning = no
+		NOT = {
+			count_deposits = {
+				count <=1
+				type = d_urban_wilderness
+			}
+		}
+		num_free_districts = {
+			type = district_city
+			value >= 1
+		}
+	}
+
+	immediate = {
+		random_list = {
+			2 = {
+				planet_event = {
+					id = tbm_handler.410
+					days = 180
+					random = 180
+				}
+			}
+			98 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.410
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = urban_wilderness_generator_message
+			days = 30
+			target = root
+		}
+
+		remove_district = district_city
+		add_deposit = d_urban_wilderness
+	}
+}
+
+### 411. Mag-Lev Network Generator
+planet_event = {
+	id = tbm_handler.411
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		has_major_upgraded_capital = yes
+		num_cities = { COUNT = 6 }
+		NOT = { has_deposit = d_mag_lev_network }
+	}
+
+	immediate = {
+		random_list = {
+			20 = {
+				planet_event = {
+					id = tbm_handler.412
+					days = 180
+					random = 180
+				}
+			}
+			80 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.412
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = mag_lev_generator_message
+			days = 30
+			target = root
+		}
+
+		add_deposit = d_mag_lev_network
+	}
+}
+
+### 413. Alley Generator
+planet_event = {
+	id = tbm_handler.413
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		num_cities = { COUNT = 6 }
+	}
+
+	immediate = {
+		random_list = {
+			10 = {
+				modifier = {
+					factor = 0.1
+					count_deposits = {
+						count >= 4
+						type = d_alleys
+					}
+				}
+
+				planet_event = {
+					id = tbm_handler.414
+					days = 180
+					random = 180
+				}
+			}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.414
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = alley_generator_message
+			days	 = 30
+			target = root
+		}	
+
+		add_deposit = d_alleys
+	}
+}
+
+### 415. Bazaar Generator
+planet_event = {
+	id = tbm_handler.415
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		num_cities = { COUNT = 5 }
+		NOT = {
+			count_deposits = {
+				count >= 2
+				type = d_bazaar
+			}
+		}
+	}
+
+	immediate = {
+		random_list = {
+			20 = {
+				modifier = {
+					factor = 0.2
+					owner = {
+						has_authority = auth_corporate
+					}
+				}
+
+				modifier = {
+					factor = 0
+					owner = {
+						NOT = { is_regular_empire = yes }
+					}
+				}
+				
+				planet_event = {
+					id = tbm_handler.416
+					days = 180
+					random = 180
+				}
+			}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.416
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = bazaar_generator_message
+			days	 = 30
+			target = root
+		}	
+
+		add_deposit = d_bazaar
+	}
+}
+
+### 417. Warehouse Generator
+planet_event = {
+	id = tbm_handler.417
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		num_cities = { COUNT = 6 }
+		NOT = {
+			count_deposits = {
+				count >= 6
+				type = d_warehouses
+			}
+		}
+	}
+
+	immediate = {
+		random_list = {
+			4 = {
+				modifier = {
+					factor = 2
+					has_industrial_zoning = yes
+				}
+
+				planet_event = {
+					id = tbm_handler.418
+					days = 180
+					random = 180
+				}
+			}
+			96 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.418
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = warehouse_generator_message
+			days	 = 30
+			target = root
+		}	
+
+		add_deposit = d_warehouses
+	}
+}
+
+### 419. Port Complex Generator
+planet_event = {
+	id = tbm_handler.419
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		OR = {
+			is_planet_class = pc_ocean
+			is_planet_class = pc_continental
+			is_planet_class = pc_tropical
+			is_planet_class = pc_gaia
+			is_planet_class = pc_arctic
+		}
+		num_cities = { COUNT = 3 }
+		NOT = { has_deposit = d_port_complex }
+	}
+
+	immediate = {
+		random_list = {
+			5 = {
+				planet_event = {
+					id = tbm_handler.420
+					days = 180
+					random = 180
+				}
+			}
+			95 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.420
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = port_complex_generator_message
+			days	 = 30
+			target = root
+		}	
+
+		add_deposit = d_port_complex
+	}
+}
+
+### 421. Reservoir Generator
+planet_event = {
+	id = tbm_handler.421
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		has_industrial_zoning = yes
+		num_cities = { COUNT = 4 }
+		
+		# Dry worlds will get these more often, and can potentially run into space problems with them.
+		OR = {
+			num_free_districts = {
+				type = district_city
+				value >= 3
+			}
+			is_dry = yes
+		}
+	}
+
+	immediate = {
+		random_list = {
+			5 = {
+				modifier = {
+					factor = 2
+					is_dry = yes
+				}
+				modifier = {
+					factor = 0.5
+					num_free_districts = {
+						type = district_city
+						value < 2
+					}
+				}
+
+				planet_event = {
+					id = tbm_handler.422
+					days = 180
+					random = 180
+				}
+			}
+			95 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.422
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = reservoir_generator_message
+			days	 = 30
+			target = root
+		}	
+
+		if = {
+			limit = {
+				num_free_districts = {
+					type = district_city
+					value < 1
+				}
+			}
+			remove_district = district_city
+		}
+		add_deposit = d_reservoirs
+	}
+}
+
+### 423. Parlor Generator
+planet_event = {
+	id = tbm_handler.423
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		num_cities = { COUNT = 4 }
+		NOT = {
+			count_deposits = {
+				count >= 2
+				type = d_parlors
+			}
+		}
+	}
+
+	immediate = {
+		random_list = {
+			5 = {
+				modifier = {
+					factor = 2
+					OR = {
+						has_any_unity_zone = yes
+						has_any_trade_zone = yes
+					}
+				}
+
+				modifier = {
+					factor = 2
+					has_major_upgraded_capital = yes
+				}
+
+				planet_event = {
+					id = tbm_handler.424
+					days = 180
+					random = 180
+				}
+			}
+			95 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.424
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = parlor_generator_message
+			days	 = 30
+			target = root
+		}	
+
+		add_deposit = d_parlors
+	}
+}
+
+### 425. Xeno Quarter Generator
+planet_event = {
+	id = tbm_handler.425
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		count_owned_species = {
+			count >= 2
+			limit = {
+				NOT = { is_subspecies = owner_species }
+				NAND = {
+					is_robotic_species = yes
+					prev.owner = { has_tech_synthetic_workers_prerequisites = no }
+				}
+			}
+		}
+		num_cities = { COUNT = 3 }
+		NOT = {
+			has_deposit = d_xeno_quarter
+		}
+	}
+
+	immediate = {
+		random_list = {
+			5 = {
+				modifier = {
+					factor = 2
+					owner = {
+						OR = {
+							is_xenophile = yes
+							is_xenophobe = yes
+						}
+					}
+				}
+
+				planet_event = {
+					id = tbm_handler.426
+					days = 180
+					random = 180
+				}
+			}
+			95 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.426
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = xeno_quarter_message
+			days	 = 30
+			target = root
+		}	
+
+		add_deposit = d_xeno_quarter
+	}
+}
+
+### 427. Casino Generator
+planet_event = {
+	id = tbm_handler.427
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		num_cities = { COUNT = 6 }
+		has_major_upgraded_capital = yes
+		NOT = {
+			count_deposits = {
+				count >= 3
+				type = d_casinos
+			}
+		}
+	}
+
+	immediate = {
+		random_list = {
+			4 = {
+				planet_event = {
+					id = tbm_handler.428
+					days = 180
+					random = 180
+				}
+			}
+			96 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.428
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = casino_generator_message
+			days	 = 30
+			target = root
+		}	
+
+		add_deposit = d_casinos
+	}
+}
+
+### 429. Theater Generator
+planet_event = {
+	id = tbm_handler.429
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		num_cities = { COUNT = 6 }
+		has_major_upgraded_capital = yes
+		NOT = { has_deposit = d_theater_district }
+	}
+
+	immediate = {
+		random_list = {
+			3 = {
+				planet_event = {
+					id = tbm_handler.430
+					days = 180
+					random = 180
+				}
+			}
+			97 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.430
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = theater_message_generator
+			days	 = 30
+			target = root
+		}	
+
+		add_deposit = d_theater_district
+	}
+}
+
+### 431. Residential Tower Generator
+planet_event = {
+	id = tbm_handler.431
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		num_cities = { COUNT = 6 }
+		free_housing < 1000
+		has_upgraded_capital = yes
+		NOT = {
+			count_deposits = {
+				count >= 8
+				type = d_residential_towers
+			}
+		}
+	}
+
+	immediate = {
+		random_list = {
+			5 = {
+				modifier = {
+					factor = 2
+					free_housing < 0
+				}
+
+				planet_event = {
+					id = tbm_handler.432
+					days = 180
+					random = 180
+				}
+			}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.432
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = residential_generator_message
+			days	 = 30
+			target = root
+		}	
+
+		add_deposit = d_residential_towers
+	}
+}
+
+### Mega-City Generator
+planet_event = {
+	id = tbm_handler.433
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		num_cities = { COUNT = 10 }
+		has_any_trade_zone = yes
+		OR = {
+			has_major_upgraded_capital = yes
+			is_homeworld_or_lost_colony = yes
+		}
+		NOT = {
+			count_deposits = {
+				count >= 4
+				type = d_commercial_megacity
+			}
+		}
+	}
+
+	immediate = {
+		random_list = {
+			2 = {
+				modifier = {
+					factor = 2
+					planet_crime < 15
+				}
+				
+				planet_event = {
+					id = tbm_handler.434
+					days = 180
+					random = 180
+				}
+			}
+			98 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.434
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = mega_city_generator_message
+			days	 = 30
+			target = root
+		}	
+
+		add_deposit = d_commercial_megacity
+	}
+}
+
+### Financial Sector Generator
+planet_event = {
+	id = tbm_handler.435
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		num_cities = { COUNT = 10 }
+		has_any_trade_zone = yes
+		OR = {
+			has_fully_upgraded_capital = yes
+			is_homeworld_or_lost_colony = yes
+			is_planet_class = pc_city
+		}
+		NOT = { has_deposit = d_financial_sector }
+	}
+
+	immediate = {
+		random_list = {
+			2 = {
+				modifier = {
+					factor = 2
+					planet_crime < 20
+				}
+
+				planet_event = {
+					id = tbm_handler.436
+					days = 180
+					random = 180
+				}
+			}
+			98 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.436
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = financial_sector_generator_message
+			days	 = 30
+			target = root
+		}	
+
+		add_deposit = d_financial_sector
+	}
+}
+
+### Substation Generator
+planet_event = {
+	id = tbm_handler.437
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		num_cities = { COUNT = 3 }
+		has_upgraded_capital = yes
+		NOT = {
+			count_deposits = {
+				count >= 3
+				type = d_substation
+			}
+		}
+	}
+
+	immediate = {
+		random_list = {
+			10 = {
+				planet_event = {
+					id = tbm_handler.438
+					days = 180
+					random = 180
+				}
+			}
+			90 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.438
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = substation_generator_message
+			days	 = 30
+			target = root
+		}	
+
+		add_deposit = d_substation
+	}
+}
+
+### 449. Boulevard Generator
+planet_event = {
+	id = tbm_handler.439
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	trigger = {
+		num_cities = { COUNT = 3 }
+		has_upgraded_capital = yes
+		NOT = {
+			count_deposits = {
+				count >= 2
+				type = d_boulevard
+			}
+		}
+	}
+
+	immediate = {
+		random_list = {
+			5 = {
+				planet_event = {
+					id = tbm_handler.440
+					days = 180
+					random = 180
+				}
+			}
+			95 = {}
+		}
+	}
+}
+
+planet_event = {
+	id = tbm_handler.440
+
+	is_triggered_only = yes
+	hide_window = yes
+
+	immediate = {
+		create_message = {
+			type = URBAN_DEVELOPMENT
+			localization = boulevard_generator_message
+			days	 = 30
+			target = root
+		}	
+
+		add_deposit = d_boulevard
+	}
+}
+
+
+### 500 - HABITAT FEATURE EVENTS
+
+### 501. Change Habitat Docks
+planet_event = {
+	id = tbm_handler.501
+
+	is_triggered_only = yes
+
+	title = tbm_handler.501_name
+	desc = tbm_Handler.501_desc
+	picture = GFX_evt_habitat
+	show_sound = event_construction
+
+	immediate = {
+		set_timed_planet_flag = {
+			flag = dock_expansion_cooldown
+			years = 5
+		}
+	}
+
+	option = {
+		name = add_military_docks
+		allow = {
+			NOT = { has_deposit = d_military_docks }
+		}
+
+		owner = {
+			add_resource = {
+				alloys = -2500
+				energy = -2000
+				minerals = -800
+			}
+		}
+
+		add_deposit = d_military_docks
+	}
+
+	option = {
+		name = add_tourist_docks
+		allow = {
+			NOT = { has_deposit = d_tourist_promenade }
+		}
+
+		owner = {
+			add_resource = {
+				alloys = -1500
+				energy = -2000
+				minerals = -800
+				trade = -500
+			}
+		}
+
+		add_deposit = d_tourist_promenade
+	}
+
+	option = {
+		name = add_capital_docks
+		allow = {
+			NOT = { has_deposit = d_capital_ship_pier }
+		}
+
+		owner = {
+			add_resource = {
+				alloys = -1500
+				energy = -2000
+				minerals = -1200
+			}
+		}
+
+		add_deposit = d_capital_ship_pier
 	}
 }

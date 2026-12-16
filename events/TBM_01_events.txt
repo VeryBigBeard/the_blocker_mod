@@ -749,14 +749,14 @@ planet_event = {
 			has_planet_flag = settlement_attacked
 			AND = {
 				any_deposit = {
-					tree_feature = yes
+					is_tree_feature = yes
 				}
 				has_planet_flag = xenofauna_attack	
 			}
 		}
 		any_deposit = {
 			OR = {
-				tree_feature = yes
+				is_tree_feature = yes
 				is_deposit_type = d_mighty_tassargoid
 			}
 		}
@@ -769,7 +769,7 @@ planet_event = {
 		}
 
 		random_deposit = {
-			limit = { tree_feature = yes }
+			limit = { is_tree_feature = yes }
 			save_event_target_as = wildlife_lair
 		}
 		
@@ -925,12 +925,10 @@ planet_event = {
 					if = {
 						limit = {
 							this = {
-								mountain_feature = yes
+								is_mountain_feature = yes
 							}
 							prevprev = {
-								count_owned_pop_amount = {
-									count > 400
-								}
+								pop_amount > 400
 							}
 						}
 						remove_deposit = yes
@@ -1601,7 +1599,7 @@ planet_event = {
 				NOR = { 
 					is_rare_feature = yes
 					is_artificial_feature = yes
-					mountain_feature = yes
+					is_mountain_feature = yes
 				}
 			}
 			remove_deposit = yes

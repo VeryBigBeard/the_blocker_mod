@@ -54,9 +54,7 @@ planet_event = {
 	trigger = {
 		is_starting_planet = no
 		has_deposit = d_toxic_kelp
-		count_owned_pop_amount = {
-			count > 200
-		}
+		pop_amount > 200
 		colony_age_years > 1	# Try to avoid to kelp-based colony wipe-outs. But not trying *that* hard.
 		NOT = { has_planet_flag = toxic_kelp_encounter }
 	}
@@ -1276,17 +1274,25 @@ planet_event = {
 		event_target:mineral_seam = {
 			remove_deposit = yes
 		}
-		create_pop = {
+		
+		
+		create_pop_group = {
 			species = owner_main_species
 			ethos = random
+			size = 100
+			random = 50
 		}
-		create_pop = {
+		create_pop_group = {
 			species = owner_main_species
 			ethos = random
+			size = 100
+			random = 50
 		}
-		create_pop = {
+		create_pop_group = {
 			species = owner_main_species
 			ethos = random
+			size = 100
+			random = 50
 		}
 	}
 }

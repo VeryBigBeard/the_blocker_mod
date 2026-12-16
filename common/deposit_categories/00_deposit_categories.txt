@@ -66,14 +66,22 @@ deposit_cat_artificial = {
 	blocker = yes
 }
 
+deposit_cat_urban = {
+	blocker = yes
+}
+
+deposit_cat_habitat = {
+	blocker = yes
+}
+
 # Used for some Gaia-world features that can't be cleared.
 deposit_cat_gaia = {	
 }
 
 # This is only blockers that don't have to be cleared for ecus.
-deposit_cat_final = {
+#deposit_cat_final = {
 	
-}
+# }
 
 # Used for special one-of-a-kind features
 deposit_cat_tbm_legendary = {
